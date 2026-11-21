@@ -33,18 +33,26 @@
         <span>Pelacakan GPS aktif &bull; Menuju pilar jumrah</span>
       </div>
 
-      <div class="tracker-actions">
-        <!-- Tombol Simulasi Dekat Titik Pilar -->
-        <ion-button fill="outline" class="btn-step" (click)="simulasiTiba()">
-          <ion-icon name="pin-outline" slot="start"></ion-icon>
-          Simulasi Tiba
+      <div class="tracker-actions" *ngIf="!isCheckingStatus">
+        <!-- Tombol Mulai Aktivitas jika belum dimulai -->
+        <ion-button *ngIf="activityStatus === 'belum'" expand="block" class="btn-complete" [disabled]="isStarting" (click)="mulaiAktivitas()">
+          <ion-icon name="play-outline" slot="start"></ion-icon>
+          {{ isStarting ? 'Memulai...' : 'Mulai Aktivitas' }}
         </ion-button>
 
-        <!-- Tombol Selesai Manual / Bypass -->
-        <ion-button class="btn-complete" (click)="selesaiRute()">
-          <ion-icon name="checkmark-done-outline" slot="start"></ion-icon>
-          Selesaikan
-        </ion-button>
+        <ng-container *ngIf="activityStatus !== 'belum'">
+          <!-- Tombol Simulasi Dekat Titik Pilar -->
+          <ion-button fill="outline" class="btn-step" (click)="simulasiTiba()">
+            <ion-icon name="pin-outline" slot="start"></ion-icon>
+            Simulasi Tiba
+          </ion-button>
+
+          <!-- Tombol Selesai Manual / Bypass -->
+          <ion-button class="btn-complete" (click)="selesaiRute()">
+            <ion-icon name="checkmark-done-outline" slot="start"></ion-icon>
+            Selesaikan
+          </ion-button>
+        </ng-container>
       </div>
     </div>
   </div>

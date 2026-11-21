@@ -39,18 +39,26 @@
         Titik berikutnya: <strong>Rute {{ getNextTarget() }}</strong>
       </p>
 
-      <div class="tracker-actions">
-        <!-- Tombol Bypass Simulasi Jalan -->
-        <ion-button fill="outline" class="btn-step" (click)="jalan()">
-          <ion-icon name="walk-outline" slot="start"></ion-icon>
-          Simulasi Titik
+      <div class="tracker-actions" *ngIf="!isCheckingStatus">
+        <!-- Tombol Mulai Aktivitas jika belum dimulai -->
+        <ion-button *ngIf="activityStatus === 'belum'" expand="block" class="btn-complete" [disabled]="isStarting" (click)="mulaiAktivitas()">
+          <ion-icon name="play-outline" slot="start"></ion-icon>
+          {{ isStarting ? 'Memulai...' : 'Mulai Aktivitas' }}
         </ion-button>
 
-        <!-- Tombol Selesai Manual / Bypass -->
-        <ion-button class="btn-complete" (click)="selesaiRute()">
-          <ion-icon name="checkmark-done-outline" slot="start"></ion-icon>
-          Selesaikan
-        </ion-button>
+        <ng-container *ngIf="activityStatus !== 'belum'">
+          <!-- Tombol Bypass Simulasi Jalan -->
+          <ion-button fill="outline" class="btn-step" (click)="jalan()">
+            <ion-icon name="walk-outline" slot="start"></ion-icon>
+            Simulasi Titik
+          </ion-button>
+
+          <!-- Tombol Selesai Manual / Bypass -->
+          <ion-button class="btn-complete" (click)="selesaiRute()">
+            <ion-icon name="checkmark-done-outline" slot="start"></ion-icon>
+            Selesaikan
+          </ion-button>
+        </ng-container>
       </div>
     </div>
   </div>

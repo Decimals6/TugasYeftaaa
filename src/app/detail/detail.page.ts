@@ -24,6 +24,9 @@ export class DetailPage implements OnInit {
   id: number = 0;
   tempat: any = {};
   currentUser: any = null;
+  activityStatus: 'belum' | 'proses' | 'selesai' = 'belum';
+  isCheckingStatus = true;
+  isStarting = false;
 
   constructor(
     private alertCtrl: AlertController,
@@ -40,10 +43,60 @@ export class DetailPage implements OnInit {
       this.id = +(params['index'] || params['id'] || 0);
 
       const data = await this.tempatService.initData();
-      this.tempat = data.find((t: any) => t.id === this.id) || this.tempatService.getTempatById(this.id) || {};
+      const targetLocation = data.find((t: any) => t.id === this.id) || this.tempatService.getTempatById(this.id);
+      this.tempat = (targetLocation?.list && targetLocation.list.length > 0)
+        ? targetLocation.list[0]
+        : (targetLocation || {});
 
+      await this.checkInitialActivityStatus();
       this.getCoordinates();
     });
+  }
+
+  async checkInitialActivityStatus() {
+    const userId = this.currentUser?.id;
+    const activityId = this.tempat?.id || this.id;
+    if (!userId || !activityId) {
+      this.isCheckingStatus = false;
+      return;
+    }
+    try {
+      const res = await firstValueFrom(
+        this.tempatService.getUserActivityStatus(userId, activityId)
+      );
+      if (res?.status === 'success' && res.activity_status) {
+        this.activityStatus = res.activity_status;
+      }
+    } catch (err) {
+      console.error('Gagal mengecek status aktivitas:', err);
+    } finally {
+      this.isCheckingStatus = false;
+    }
+  }
+
+  async mulaiAktivitas() {
+    const userId = this.currentUser?.id;
+    const activityId = this.tempat?.id || this.id;
+    this.isStarting = true;
+
+    if (userId && activityId) {
+      try {
+        await firstValueFrom(
+          this.tempatService.completeUserActivity(
+            userId,
+            activityId,
+            'proses',
+            this.lat || undefined,
+            this.lon || undefined
+          )
+        );
+      } catch (err) {
+        console.error('Gagal memulai aktivitas ke server:', err);
+      }
+    }
+
+    this.activityStatus = 'proses';
+    this.isStarting = false;
   }
 
   loadUserData() {
@@ -126,6 +179,7 @@ export class DetailPage implements OnInit {
   }
 
   checkRuteTerdekat() {
+    if (this.activityStatus === 'belum') return;
     if (!this.tempat?.lat || !this.tempat?.lon) return;
 
     const toleransi = 0.0003;

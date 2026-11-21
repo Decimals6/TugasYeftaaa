@@ -24,6 +24,9 @@ export class MinadetailPage implements OnInit {
   id: number = 0;
   tempat: any = null;
   currentUser: any = null;
+  activityStatus: 'belum' | 'proses' | 'selesai' = 'belum';
+  isCheckingStatus = true;
+  isStarting = false;
 
   constructor(
     private alertCtrl: AlertController,
@@ -58,8 +61,55 @@ export class MinadetailPage implements OnInit {
       }
 
       console.log('Pos Jumrah Terpilih:', this.tempat);
+      await this.checkInitialActivityStatus();
       this.getCoordinates();
     });
+  }
+
+  async checkInitialActivityStatus() {
+    const userId = this.currentUser?.id;
+    const activityId = this.tempat?.id || this.id;
+    if (!userId || !activityId) {
+      this.isCheckingStatus = false;
+      return;
+    }
+    try {
+      const res = await firstValueFrom(
+        this.tempatService.getUserActivityStatus(userId, activityId)
+      );
+      if (res?.status === 'success' && res.activity_status) {
+        this.activityStatus = res.activity_status;
+      }
+    } catch (err) {
+      console.error('Gagal mengecek status aktivitas jumrah:', err);
+    } finally {
+      this.isCheckingStatus = false;
+    }
+  }
+
+  async mulaiAktivitas() {
+    const userId = this.currentUser?.id;
+    const activityId = this.tempat?.id || this.id;
+    this.isStarting = true;
+
+    if (userId && activityId) {
+      try {
+        await firstValueFrom(
+          this.tempatService.completeUserActivity(
+            userId,
+            activityId,
+            'proses',
+            this.lat || undefined,
+            this.lon || undefined
+          )
+        );
+      } catch (err) {
+        console.error('Gagal memulai aktivitas jumrah ke server:', err);
+      }
+    }
+
+    this.activityStatus = 'proses';
+    this.isStarting = false;
   }
 
   loadUserData() {
@@ -142,6 +192,7 @@ export class MinadetailPage implements OnInit {
   }
 
   checkRuteTerdekat() {
+    if (this.activityStatus === 'belum') return;
     if (!this.tempat?.lat || !this.tempat?.lon) return;
 
     const toleransi = 0.0003;

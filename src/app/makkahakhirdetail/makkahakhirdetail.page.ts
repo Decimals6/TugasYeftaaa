@@ -6,6 +6,12 @@ import { TempatserviceService } from '../tempatservice.service';
 import { AlertController, NavController } from '@ionic/angular';
 import { AuthService } from '../auth.service';
 
+interface RuteTitik {
+  sequence: number;
+  lat: number;
+  lon: number;
+}
+
 @Component({
   selector: 'app-makkahakhirdetail',
   templateUrl: './makkahakhirdetail.page.html',
@@ -18,20 +24,21 @@ export class MakkahakhirdetailPage implements OnInit {
   map: any;
   markerLokasi: any;
   markerUser: any;
+  routeMarkers: L.Marker[] = [];
   timerSubscription: Subscription | undefined;
   isInit = false;
   count = 0;
-  rute1: any;
-  rute2: any;
-  rute3: any;
-  rute4: any;
   putaran = 0;
-  pos = 0;
+  isSimulating = false;
 
   id1: number = 0;
   id2: number = 0;
   tempat: any = {};
+  ruteList: RuteTitik[] = [];
   currentUser: any = null;
+  activityStatus: 'belum' | 'proses' | 'selesai' = 'belum';
+  isCheckingStatus = true;
+  isStarting = false;
 
   urutanKunjungan: number[] = [];
   jalurPolyline: any = null;
@@ -59,29 +66,99 @@ export class MakkahakhirdetailPage implements OnInit {
         || targetLocation?.list?.[this.id2]
         || {};
 
+      this.ruteList = this.extractSortedRoutes(this.tempat);
+
+      await this.checkInitialActivityStatus();
       this.getCoordinates();
     });
   }
 
+  /**
+   * Ekstrak seluruh key rute1, rute2, ..., ruteN secara dinamis dan urutkan berdasarkan sequence.
+   */
+  extractSortedRoutes(tempatObj: any): RuteTitik[] {
+    if (!tempatObj || typeof tempatObj !== 'object') return [];
+
+    const extracted: RuteTitik[] = [];
+    for (const key of Object.keys(tempatObj)) {
+      const match = /^rute(\d+)$/i.exec(key);
+      if (match && tempatObj[key] && tempatObj[key].lat != null && tempatObj[key].lon != null) {
+        extracted.push({
+          sequence: Number(match[1]),
+          lat: Number(tempatObj[key].lat),
+          lon: Number(tempatObj[key].lon),
+        });
+      }
+    }
+
+    return extracted.sort((a, b) => a.sequence - b.sequence);
+  }
+
+  async checkInitialActivityStatus() {
+    const userId = this.currentUser?.id;
+    const activityId = this.tempat?.id;
+    if (!userId || activityId === undefined) {
+      this.isCheckingStatus = false;
+      return;
+    }
+    try {
+      const res = await firstValueFrom(
+        this.tempatService.getUserActivityStatus(userId, activityId)
+      );
+      if (res?.status === 'success' && res.activity_status) {
+        this.activityStatus = res.activity_status;
+      }
+    } catch (err) {
+      console.error('Gagal mengecek status aktivitas rute:', err);
+    } finally {
+      this.isCheckingStatus = false;
+    }
+  }
+
+  async mulaiAktivitas() {
+    const userId = this.currentUser?.id;
+    const activityId = this.tempat?.id;
+    this.isStarting = true;
+
+    if (userId && activityId !== undefined) {
+      try {
+        await firstValueFrom(
+          this.tempatService.completeUserActivity(
+            userId,
+            activityId,
+            'proses',
+            this.lat || undefined,
+            this.lon || undefined
+          )
+        );
+      } catch (err) {
+        console.error('Gagal memulai aktivitas rute ke server:', err);
+      }
+    }
+
+    this.activityStatus = 'proses';
+    this.isStarting = false;
+  }
+
   loadUserData() {
-    // Ambil langsung via service
     this.currentUser = this.authService.getCurrentUser();
 
-    // Fallback cadangan jika service belum terinisialisasi
     if (!this.currentUser) {
       const raw = localStorage.getItem('user_session');
       if (raw) {
         this.currentUser = JSON.parse(raw);
       }
     }
-
-    console.log('Current User aktif:', this.currentUser);
   }
 
   getCoordinates() {
+    // Jangan timpa koordinat simulasi dengan GPS asli saat mode simulasi dipakai
+    if (this.isSimulating) return;
+
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         (position) => {
+          if (this.isSimulating) return;
           this.lat = position.coords.latitude;
           this.lon = position.coords.longitude;
           if (!this.isInit) {
@@ -94,7 +171,6 @@ export class MakkahakhirdetailPage implements OnInit {
         },
         (error) => {
           console.error('Error getting location', error);
-          // Fallback koordinat jika browser/HP memblokir GPS (default ke titik pusat ibadah)
           if (!this.isInit && this.tempat?.lat) {
             this.lat = this.tempat.lat;
             this.lon = this.tempat.lon;
@@ -146,11 +222,14 @@ export class MakkahakhirdetailPage implements OnInit {
       this.markerLokasi = L.marker([this.tempat.lat, this.tempat.lon], { icon: markerIconCenter }).addTo(this.map);
     }
 
-    // 4 Sudut Rute Putaran
-    if (this.tempat.rute1) this.rute1 = L.marker([this.tempat.rute1.lat, this.tempat.rute1.lon], { icon: markerIconCorner }).addTo(this.map);
-    if (this.tempat.rute2) this.rute2 = L.marker([this.tempat.rute2.lat, this.tempat.rute2.lon], { icon: markerIconCorner }).addTo(this.map);
-    if (this.tempat.rute3) this.rute3 = L.marker([this.tempat.rute3.lat, this.tempat.rute3.lon], { icon: markerIconCorner }).addTo(this.map);
-    if (this.tempat.rute4) this.rute4 = L.marker([this.tempat.rute4.lat, this.tempat.rute4.lon], { icon: markerIconCorner }).addTo(this.map);
+    // Render semua titik rute secara dinamis (2 titik, 4 titik, dst.)
+    this.routeMarkers = [];
+    for (const r of this.ruteList) {
+      const m = L.marker([r.lat, r.lon], { icon: markerIconCorner })
+        .bindTooltip(`Titik ${r.sequence}`, { direction: 'top' })
+        .addTo(this.map);
+      this.routeMarkers.push(m);
+    }
   }
 
   startTimer() {
@@ -162,59 +241,75 @@ export class MakkahakhirdetailPage implements OnInit {
   }
 
   checkRuteTerdekat() {
-    if (!this.tempat.rute1) return;
+    if (this.activityStatus === 'belum') return;
+    if (this.ruteList.length < 2) return;
 
-    const toleransi = 0.0003; // Radius toleransi presisi GPS
-    const rutes = [this.tempat.rute1, this.tempat.rute2, this.tempat.rute3, this.tempat.rute4];
+    const toleransi = 0.0003; // Radius toleransi presisi GPS (~33m)
 
-    for (let i = 0; i < rutes.length; i++) {
-      const rute = rutes[i];
-      if (!rute) continue;
+    // Pilih 1 titik terdekat di dalam radius toleransi agar tidak overlap saat titik berdekatan
+    let titikTerdekat: RuteTitik | null = null;
+    let jarakMin = Infinity;
 
-      const dekatLat = Math.abs(this.lat - rute.lat) <= toleransi;
-      const dekatLon = Math.abs(this.lon - rute.lon) <= toleransi;
-
-      if (dekatLat && dekatLon) {
-        const nomorRute = i + 1;
-        const lastVisited = this.urutanKunjungan[this.urutanKunjungan.length - 1];
-
-        if (lastVisited !== nomorRute) {
-          this.urutanKunjungan.push(nomorRute);
-          this.gambarJalur();
-
-          const target = [1, 2, 3, 4, 1];
-          if (this.urutanKunjungan.length >= 5) {
-            const lastFive = this.urutanKunjungan.slice(-5);
-            if (JSON.stringify(lastFive) === JSON.stringify(target)) {
-              this.putaran += 1;
-              this.urutanKunjungan = [];
-              this.gambarJalur();
-
-              if (this.putaran >= 7) {
-                this.selesaiRute();
-              }
-            }
-          }
+    for (const rute of this.ruteList) {
+      const dLat = Math.abs(this.lat - rute.lat);
+      const dLon = Math.abs(this.lon - rute.lon);
+      if (dLat <= toleransi && dLon <= toleransi) {
+        const jarak = Math.hypot(dLat, dLon);
+        if (jarak < jarakMin) {
+          jarakMin = jarak;
+          titikTerdekat = rute;
         }
       }
     }
+
+    if (!titikTerdekat) return;
+
+    const nomorRute = titikTerdekat.sequence;
+    const firstSeq = this.ruteList[0].sequence;
+    const lastVisited = this.urutanKunjungan[this.urutanKunjungan.length - 1];
+
+    if (lastVisited === nomorRute) return;
+
+    // Pastikan perjalanan selalu dimulai dari titik awal (sequence pertama)
+    if (this.urutanKunjungan.length === 0) {
+      if (nomorRute === firstSeq) {
+        this.urutanKunjungan.push(nomorRute);
+        this.gambarJalur();
+      }
+      return;
+    }
+
+    // Cek apakah semua titik rute sudah pernah dilewati dalam siklus ini dan sekarang kembali ke titik awal
+    const allSequences = this.ruteList.map(r => r.sequence);
+    const visitedAllPoints = allSequences.every(seq => this.urutanKunjungan.includes(seq));
+
+    if (nomorRute === firstSeq && visitedAllPoints) {
+      this.putaran += 1;
+      // Titik awal menjadi start untuk putaran berikutnya
+      this.urutanKunjungan = [firstSeq];
+      this.gambarJalur();
+
+      if (this.putaran >= 7) {
+        this.selesaiRute();
+      }
+      return;
+    }
+
+    this.urutanKunjungan.push(nomorRute);
+    this.gambarJalur();
   }
 
   gambarJalur() {
+    if (!this.map) return;
     if (this.jalurPolyline) {
       this.map.removeLayer(this.jalurPolyline);
+      this.jalurPolyline = null;
     }
 
-    const ruteMap: any = {
-      1: this.tempat.rute1,
-      2: this.tempat.rute2,
-      3: this.tempat.rute3,
-      4: this.tempat.rute4,
-    };
-
     const jalur: [number, number][] = this.urutanKunjungan
-      .filter((r) => ruteMap[r])
-      .map((r) => [ruteMap[r].lat, ruteMap[r].lon]);
+      .map(seq => this.ruteList.find(r => r.sequence === seq))
+      .filter((r): r is RuteTitik => !!r)
+      .map(r => [r.lat, r.lon]);
 
     if (jalur.length > 0) {
       this.jalurPolyline = L.polyline(jalur, {
@@ -226,9 +321,21 @@ export class MakkahakhirdetailPage implements OnInit {
   }
 
   getNextTarget(): number {
-    const last = this.urutanKunjungan[this.urutanKunjungan.length - 1];
-    if (!last || last === 4) return 1;
-    return last + 1;
+    if (this.ruteList.length === 0) return 1;
+
+    const firstSeq = this.ruteList[0].sequence;
+    if (this.urutanKunjungan.length === 0) {
+      return firstSeq;
+    }
+
+    // Cari titik pertama dalam urutan sequence yang belum dikunjungi pada putaran berjalan
+    const unvisited = this.ruteList.find(r => !this.urutanKunjungan.includes(r.sequence));
+    if (unvisited) {
+      return unvisited.sequence;
+    }
+
+    // Jika semua titik sudah dikunjungi, target berikutnya adalah kembali ke titik awal
+    return firstSeq;
   }
 
   moving() {
@@ -237,26 +344,16 @@ export class MakkahakhirdetailPage implements OnInit {
     }
   }
 
-  // Bypass step rute untuk pengujian
+  // Bypass step rute dinamis mengikuti titik berikutnya
   jalan() {
-    this.pos += 1;
-    if (this.pos === 1 && this.tempat.rute1) {
-      this.lat = this.tempat.rute1.lat;
-      this.lon = this.tempat.rute1.lon;
-    } else if (this.pos === 2 && this.tempat.rute2) {
-      this.lat = this.tempat.rute2.lat;
-      this.lon = this.tempat.rute2.lon;
-    } else if (this.pos === 3 && this.tempat.rute3) {
-      this.lat = this.tempat.rute3.lat;
-      this.lon = this.tempat.rute3.lon;
-    } else if (this.pos === 4 && this.tempat.rute4) {
-      this.lat = this.tempat.rute4.lat;
-      this.lon = this.tempat.rute4.lon;
-    } else if (this.pos === 5 && this.tempat.rute1) {
-      this.lat = this.tempat.rute1.lat;
-      this.lon = this.tempat.rute1.lon;
-      this.pos = 0;
-    }
+    if (this.ruteList.length === 0) return;
+
+    this.isSimulating = true;
+    const targetSeq = this.getNextTarget();
+    const targetRute = this.ruteList.find(r => r.sequence === targetSeq) || this.ruteList[0];
+
+    this.lat = targetRute.lat;
+    this.lon = targetRute.lon;
     this.moving();
     this.checkRuteTerdekat();
   }
@@ -273,6 +370,7 @@ export class MakkahakhirdetailPage implements OnInit {
           handler: () => {
             this.putaran = 0;
             this.urutanKunjungan = [];
+            this.isSimulating = false;
             this.gambarJalur();
           },
         },
@@ -282,6 +380,10 @@ export class MakkahakhirdetailPage implements OnInit {
   }
 
   async selesaiRute() {
+    if (this.timerSubscription) {
+      this.timerSubscription.unsubscribe();
+    }
+
     // 1. Kirim update ke database server jika ada akun user login
     if (this.currentUser?.id && this.tempat?.id !== undefined) {
       try {

@@ -25,11 +25,16 @@ export class AppComponent implements OnInit {
         });
       }, 60000);
 
-      // 3. Jika versi baru sudah siap (terdownload di background), refresh aplikasi otomatis
+      // 3. Jika versi baru sudah siap (terdownload di background), aktifkan & reload otomatis
       this.swUpdate.versionUpdates
         .pipe(filter((evt): evt is VersionReadyEvent => evt.type === 'VERSION_READY'))
-        .subscribe(() => {
-          console.log('Versi baru ditemukan, memuat ulang aplikasi...');
+        .subscribe(async () => {
+          console.log('Versi baru ditemukan, mengaktifkan & memuat ulang aplikasi...');
+          try {
+            await this.swUpdate.activateUpdate();
+          } catch (err) {
+            console.warn('Gagal mengaktifkan update service worker:', err);
+          }
           document.location.reload();
         });
     }

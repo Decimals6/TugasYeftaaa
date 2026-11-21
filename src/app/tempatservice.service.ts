@@ -582,6 +582,9 @@ export class TempatserviceService {
   }
 
   completeUserActivity(userId: number, activityId: number, status: string = 'selesai', lat?: number, lon?: number): Observable<any> {
+    // Kosongkan cache lokasi agar progres ter-refresh saat kembali ke halaman utama
+    this.cachedLocations = [];
+
     const body = new FormData();
     body.append('user_id', userId.toString());
     body.append('activity_id', activityId.toString());
@@ -593,6 +596,12 @@ export class TempatserviceService {
 
     // Gunakan baseUrl1 yang mengarah ke folder /api/users/
     return this.http.post<any>(`${this.baseUrl1}complete_activity.php`, body);
+  }
+
+  getUserActivityStatus(userId: number, activityId: number): Observable<{ status: string; activity_status: 'belum' | 'proses' | 'selesai'; completed_at?: string | null }> {
+    return this.http.get<{ status: string; activity_status: 'belum' | 'proses' | 'selesai'; completed_at?: string | null }>(
+      `${this.baseUrl1}get_activity_status.php?user_id=${userId}&activity_id=${activityId}`
+    );
   }
 
   resetUserActivities(userId: number): Observable<any> {

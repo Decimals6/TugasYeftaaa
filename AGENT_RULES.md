@@ -150,6 +150,24 @@ e-Mutowif adalah aplikasi pemandu jamaah haji dan umrah berbasis pencatatan rute
      - *Soft Emerald Backdrop Blur* (`rgba(11, 70, 53, 0.28)`) menggantikan overlay gelap kusam.
      - Teks kontras tinggi (`#1f2937`) pada search bar agar nyaman dibaca di perangkat mobile.
 
+### C. Pelacakan Progres 3-Status Jamaah (`belum` -> `proses` -> `selesai`)
+1. **Backend PHP Native (`api/api/users/`):**
+   - **`api/api/users/get_activity_status.php`:** Endpoint `GET` baru (`user_id`, `activity_id`) yang membaca tabel `user_activities` dan mengembalikan status aktivitas terkini (`belum` | `proses` | `selesai`) beserta `completed_at`.
+   - **`api/api/users/complete_activity.php`:** Dimanfaatkan untuk menginisialisasi status `'proses'` saat jamaah menekan tombol mulai (tanpa mengubah skema database) dan mengupdate ke `'selesai'` saat ritual tuntas.
+
+2. **Frontend Service (`TugasYeftaaa/src/app/tempatservice.service.ts`):**
+   - Penambahan method `getUserActivityStatus(userId, activityId)` untuk konsumsi `get_activity_status.php`.
+   - Pembersihan cache `cachedLocations` otomatis saat `completeUserActivity` dipanggil agar persentase progres di halaman utama selalu sinkron.
+
+3. **Antarmuka Detail Aktivitas Jamaah (`detail`, `minadetail`, `makkahakhirdetail`):**
+   - **Trigger "Mulai Aktivitas":** Saat aktivitas masih berstatus `'belum'`, tombol simulasi dan penyelesaian disembunyikan serta pengecekan GPS otomatis (`checkRuteTerdekat`) ditahan hingga jamaah menekan tombol **Mulai Aktivitas**.
+   - **Transisi ke `'proses'`:** Menekan **Mulai Aktivitas** langsung mencatat `status = 'proses'` ke `user_activities` sehingga pimpinan dapat memantau status *sedang berjalan* secara real-time, lalu membuka kontrol simulasi dan penyelesaian. Jika halaman dibuka ulang saat status sudah `'proses'` atau `'selesai'`, kontrol langsung tampil tanpa perlu menekan ulang tombol mulai.
+
+3. **Antarmuka Detail Aktivitas Jamaah (`detail`, `minadetail`, `makkahakhirdetail`):**
+   - **Trigger "Mulai Aktivitas":** Saat aktivitas masih berstatus `'belum'`, tombol simulasi dan penyelesaian disembunyikan serta pengecekan GPS otomatis (`checkRuteTerdekat`) ditahan hingga jamaah menekan tombol **Mulai Aktivitas**.
+   - **Transisi ke `'proses'`:** Menekan **Mulai Aktivitas** langsung mencatat `status = 'proses'` ke `user_activities` sehingga pimpinan dapat memantau status *sedang berjalan* secara real-time, lalu membuka kontrol simulasi dan penyelesaian. Jika halaman dibuka ulang saat status sudah `'proses'` atau `'selesai'`, kontrol langsung tampil tanpa perlu menekan ulang tombol mulai.
+   - **Konsistensi Relasi Location -> Activity:** Setiap baris di `locations` wajib memiliki minimal 1 record di `activities` (termasuk lokasi tunggal seperti Arafah dan Muzdalifah). Halaman `detail.page.ts` mengambil objek `targetLocation.list[0]` sehingga `activity_id` yang dikirim ke `user_activities` selalu merujuk ke `activities.id` asli dan tampil sinkron di daftar progres `/leader/jamaah/:id`.
+
 ---
 
 ## 6. KONDISI TERAKHIR PROYEK & TECHNICAL DEBT
