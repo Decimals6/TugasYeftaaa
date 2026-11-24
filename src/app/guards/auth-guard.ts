@@ -11,17 +11,37 @@ export const authGuard: CanActivateFn = (route: ActivatedRouteSnapshot) => {
     return router.parseUrl('/login');
   }
 
+  const currentUser = authService.getCurrentUser();
+  if (!currentUser) {
+    return router.parseUrl('/login');
+  }
+
+  const getJamaahHomeUrl = () =>
+    currentUser.ibadah_type === 'umrah' ? '/umroh' : '/home';
+
   // 2. Cek kesesuaian role
   const expectedRoles: string[] = route.data?.['roles'];
-  const currentUser = authService.getCurrentUser();
-
-  if (expectedRoles && currentUser && !expectedRoles.includes(currentUser.role)) {
+  if (expectedRoles && !expectedRoles.includes(currentUser.role)) {
     if (currentUser.role === 'admin') {
       return router.parseUrl('/admin');
-    } else if (currentUser.role === 'leader' || currentUser.role === 'ketua_kloter' || currentUser.role === 'ketua_rombongan' || currentUser.role === 'ketua_regu') {
+    } else if (
+      currentUser.role === 'leader' ||
+      currentUser.role === 'ketua_kloter' ||
+      currentUser.role === 'ketua_rombongan' ||
+      currentUser.role === 'ketua_regu'
+    ) {
       return router.parseUrl('/leader');
     } else {
-      return router.parseUrl('/home');
+      return router.parseUrl(getJamaahHomeUrl());
+    }
+  }
+
+  // 3. Cek kesesuaian jenis ibadah khusus untuk role jamaah
+  const expectedIbadahType: 'haji' | 'umrah' | undefined = route.data?.['ibadahType'];
+  if (expectedIbadahType && currentUser.role === 'jamaah') {
+    const userIbadah = currentUser.ibadah_type || 'haji';
+    if (userIbadah !== expectedIbadahType) {
+      return router.parseUrl(getJamaahHomeUrl());
     }
   }
 

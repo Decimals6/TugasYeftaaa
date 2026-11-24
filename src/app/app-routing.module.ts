@@ -30,66 +30,66 @@ const routes: Routes = [
   {
     path: 'home',
     canActivate: [authGuard],
-    data: { roles: ['jamaah'] },
+    data: { roles: ['jamaah'], ibadahType: 'haji' },
     loadChildren: () => import('./home/home.module').then(m => m.HomePageModule)
   },
   {
     path: 'detail/:index',
     canActivate: [authGuard],
-    data: { roles: ['jamaah'] },
+    data: { roles: ['jamaah'], ibadahType: 'haji' },
     loadChildren: () => import('./detail/detail.module').then(m => m.DetailPageModule)
   },
   {
     path: 'mina',
     canActivate: [authGuard],
-    data: { roles: ['jamaah'] },
+    data: { roles: ['jamaah'], ibadahType: 'haji' },
     loadChildren: () => import('./mina/mina.module').then(m => m.MinaPageModule)
   },
   {
     path: 'minadetail/:index',
     canActivate: [authGuard],
-    data: { roles: ['jamaah'] },
+    data: { roles: ['jamaah'], ibadahType: 'haji' },
     loadChildren: () => import('./minadetail/minadetail.module').then(m => m.MinadetailPageModule)
   },
   {
     path: 'makkahakhir/:index',
     canActivate: [authGuard],
-    data: { roles: ['jamaah'] },
+    data: { roles: ['jamaah'], ibadahType: 'haji' },
     loadChildren: () => import('./makkahakhir/makkahakhir.module').then(m => m.MakkahakhirPageModule)
   },
   {
     path: 'makkahakhirdetail/:index1/:index2',
     canActivate: [authGuard],
-    data: { roles: ['jamaah'] },
+    data: { roles: ['jamaah'], ibadahType: 'haji' },
     loadChildren: () => import('./makkahakhirdetail/makkahakhirdetail.module').then(m => m.MakkahakhirdetailPageModule)
   },
+
   // =========================
   // USER (Umrah)
   // =========================
-
   {
     path: 'umroh',
     canActivate: [authGuard],
-    data: { roles: ['jamaah'] },
-    loadChildren: () =>
-      import('./umroh/umroh.module')
-        .then(m => m.UmrohPageModule)
+    data: { roles: ['jamaah'], ibadahType: 'umrah' },
+    loadChildren: () => import('./umroh/umroh.module').then(m => m.UmrohPageModule)
   },
   {
     path: 'umroh/location/:id',
     canActivate: [authGuard],
-    data: { roles: ['jamaah'] },
-    loadChildren: () =>
-      import('./umroh/location/location.module')
-        .then(m => m.LocationPageModule)
+    data: { roles: ['jamaah'], ibadahType: 'umrah' },
+    loadChildren: () => import('./umroh/location/location.module').then(m => m.LocationPageModule)
+  },
+  {
+    path: 'umroh/activity/:locationId/:activityId',
+    canActivate: [authGuard],
+    data: { roles: ['jamaah'], ibadahType: 'umrah' },
+    loadChildren: () => import('./umroh/activity/activity.module').then(m => m.ActivityPageModule)
   },
   {
     path: 'umroh/activity/:id',
     canActivate: [authGuard],
-    data: { roles: ['jamaah'] },
-    loadChildren: () =>
-      import('./umroh/activity/activity.module')
-        .then(m => m.ActivityPageModule)
+    data: { roles: ['jamaah'], ibadahType: 'umrah' },
+    loadChildren: () => import('./umroh/activity/activity.module').then(m => m.ActivityPageModule)
   },
 
   // =========================
@@ -114,7 +114,7 @@ const routes: Routes = [
   {
     path: 'admin',
     canActivate: [authGuard],
-    data: { roles: ['admin'] }, // Ubah dari 'jamaah' ke 'admin'
+    data: { roles: ['admin'] },
     children: [
       {
         path: '',
@@ -142,6 +142,10 @@ const routes: Routes = [
       },
     ]
   },
+
+  // =========================
+  // LEADER (3-Tier Hierarchy)
+  // =========================
   {
     path: 'leader',
     canActivate: [authGuard],
@@ -164,17 +168,7 @@ const routes: Routes = [
         loadChildren: () => import('./leader/jamaah/jamaah.module').then(m => m.JamaahPageModule)
       }
     ]
-  },
-  {
-    path: 'leader',
-    loadChildren: () => import('./leader/leader.module').then(m => m.LeaderPageModule)
-  },
-  {
-    path: 'umroh',
-    loadChildren: () => import('./umroh/umroh.module').then(m => m.UmrohPageModule)
   }
-
-
 ];
 
 @NgModule({

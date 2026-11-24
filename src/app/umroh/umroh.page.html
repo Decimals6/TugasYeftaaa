@@ -1,13 +1,98 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
-    <ion-title>umroh</ion-title>
+<ion-header class="ion-no-border">
+  <ion-toolbar class="user-toolbar">
+    <ion-title>e-Mutowif Umrah</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="logout()" title="Keluar">
+        <ion-icon slot="icon-only" name="log-out-outline" color="light"></ion-icon>
+      </ion-button>
+    </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
-<ion-content [fullscreen]="true">
-  <ion-header collapse="condense">
-    <ion-toolbar>
-      <ion-title size="large">umroh</ion-title>
-    </ion-toolbar>
-  </ion-header>
+<ion-content class="user-content" [fullscreen]="true">
+  <!-- Banner Hijau Zamrud Solid & Aksen Emas -->
+  <div class="header-banner">
+    <div class="banner-container">
+      <span class="badge-role">Panduan Ibadah Umrah</span>
+      <h2 class="banner-title">Rangkaian Manasik Umrah</h2>
+      <p class="banner-desc">Pilih lokasi miqat dan rangkaian ibadah untuk memulai navigasi serta bacaan doa.</p>
+    </div>
+  </div>
+
+  <div class="main-wrapper">
+    <!-- Info Ringkas Umrah -->
+    <div class="info-banner-card">
+      <div class="icon-wrap">
+        <ion-icon name="compass-outline"></ion-icon>
+      </div>
+      <div class="info-text">
+        <label>Panduan Sepanjang Tahun</label>
+        <span>Seluruh titik lokasi umrah dapat diakses langsung tanpa batasan tanggal Dzulhijjah.</span>
+      </div>
+    </div>
+
+    <!-- Section Heading -->
+    <div class="section-header">
+      <div>
+        <h3>Titik Lokasi Umrah</h3>
+        <p>Pilih lokasi sesuai urutan pelaksanaan ibadah</p>
+      </div>
+      <span class="count-pill">{{ locations.length }} Lokasi</span>
+    </div>
+
+    <!-- Loading State -->
+    <div *ngIf="isLoading" class="loading-state">
+      <ion-spinner name="crescent"></ion-spinner>
+      <p>Memuat lokasi umrah...</p>
+    </div>
+
+    <!-- Empty State -->
+    <div *ngIf="!isLoading && locations.length === 0" class="empty-state">
+      <ion-icon name="alert-circle-outline"></ion-icon>
+      <p>Data lokasi ibadah umrah belum tersedia.</p>
+    </div>
+
+    <!-- Grid Tempat Ibadah Umrah -->
+    <div class="lokasi-grid" *ngIf="!isLoading && locations.length > 0">
+      <div *ngFor="let loc of locations; let i = index" class="lokasi-card" (click)="bukaLokasi(loc)">
+        <div class="card-image-box">
+          <img [src]="loc.image_url || loc.url || 'assets/img/placeholder.jpg'" [alt]="loc.name || loc.nama" />
+          <span class="step-badge">Lokasi {{ i + 1 }}</span>
+          <span class="date-badge">
+            <ion-icon name="layers-outline"></ion-icon>
+            {{ getJumlahAktivitasLabel(loc) }}
+          </span>
+        </div>
+
+        <div class="card-content-box">
+          <div class="text-meta">
+            <h4>{{ loc.name || loc.nama }}</h4>
+            <p>{{ loc.description || loc.keterangan || 'Rangkaian ibadah umrah di lokasi ini.' }}</p>
+          </div>
+
+          <ion-button expand="block" class="btn-mulai" (click)="$event.stopPropagation(); bukaLokasi(loc)">
+            <ion-icon name="navigate-circle-outline" slot="start"></ion-icon>
+            {{ loc.list?.length === 1 ? 'MULAI PANDUAN' : 'LIHAT TAHAPAN' }}
+          </ion-button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reset Action -->
+    <div class="dev-actions-box">
+      <div class="dev-divider">
+        <span>Pengaturan Progres</span>
+      </div>
+      <div class="dev-buttons">
+        <ion-button fill="outline" class="btn-dev" (click)="reset()">
+          <ion-icon name="refresh-outline" slot="start"></ion-icon>
+          Reset Riwayat Umrah
+        </ion-button>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-app">
+    <p>E-Mutowif Mobile System &bull; Jamaah Umrah</p>
+  </div>
 </ion-content>

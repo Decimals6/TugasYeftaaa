@@ -14,30 +14,45 @@ export class TempatserviceService {
   private baseUrl = 'https://selesai.my.id/emutowif/api/';
 
   public tempatList: any[] = [];
-  private isInitialized = false;
+  private tempatListCache: Record<'haji' | 'umrah', any[]> = {
+    haji: [],
+    umrah: []
+  };
+  private initializedByType: Record<'haji' | 'umrah', boolean> = {
+    haji: false,
+    umrah: false
+  };
 
   constructor(private storage: Storage, private http: HttpClient) {
     this.initStorage();
   }
 
-  async initData() {
-    if (this.isInitialized) return this.tempatList;
+  async initData(ibadahType: 'haji' | 'umrah' = 'haji', forceRefresh: boolean = false) {
+    if (this.initializedByType[ibadahType] && !forceRefresh) {
+      this.tempatList = this.tempatListCache[ibadahType];
+      return this.tempatList;
+    }
 
     try {
       const res: any = await firstValueFrom(
-        this.http.get<any>(`${this.baseUrl}listlocations.php`)
+        this.http.get<any>(`${this.baseUrl}listlocations.php?ibadah_type=${ibadahType}`)
       );
 
       // Ambil array dari res.data
-      this.tempatList = res?.data || [];
+      const list = res?.data || [];
+      this.tempatListCache[ibadahType] = list;
+      this.tempatList = list;
 
-      // Gabungkan dengan status di local storage jika ada
-      await this.loadStatusFromStorage();
+      if (ibadahType === 'haji') {
+        // Gabungkan dengan status di local storage jika ada
+        await this.loadStatusFromStorage();
+        this.tempatListCache[ibadahType] = this.tempatList;
+      }
 
-      this.isInitialized = true;
+      this.initializedByType[ibadahType] = true;
       return this.tempatList;
     } catch (error) {
-      console.error('Gagal fetch data tempat:', error);
+      console.error(`Gagal fetch data tempat (${ibadahType}):`, error);
       return [];
     }
   }

@@ -9,6 +9,7 @@ export interface UserSession {
     name: string;
     username_email: string;
     role: 'admin' | 'leader' | 'ketua_kloter' | 'ketua_rombongan' | 'ketua_regu' | 'jamaah';
+    ibadah_type?: 'haji' | 'umrah';
     group_id: number | null;
     lat: number | null;
     lon: number | null;

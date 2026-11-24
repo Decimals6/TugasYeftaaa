@@ -22,13 +22,24 @@ export class LoginPage {
   ngOnInit() {
     const user = this.authService.getCurrentUser();
     if (user) {
-        if (user.role === 'admin') {
-          this.navCtrl.navigateRoot('/admin');
-        } else if (user.role === 'leader' || user.role === 'ketua_kloter' || user.role === 'ketua_rombongan' || user.role === 'ketua_regu') {
-          this.navCtrl.navigateRoot('/leader');
-        } else {
-          this.navCtrl.navigateRoot('/home');
-        }
+      this.redirectByUser(user);
+    }
+  }
+
+  private redirectByUser(user: any) {
+    if (user.role === 'admin') {
+      this.navCtrl.navigateRoot('/admin');
+    } else if (
+      user.role === 'leader' ||
+      user.role === 'ketua_kloter' ||
+      user.role === 'ketua_rombongan' ||
+      user.role === 'ketua_regu'
+    ) {
+      this.navCtrl.navigateRoot('/leader');
+    } else if (user.ibadah_type === 'umrah') {
+      this.navCtrl.navigateRoot('/umroh');
+    } else {
+      this.navCtrl.navigateRoot('/home');
     }
   }
 
@@ -52,14 +63,8 @@ export class LoginPage {
         await loader.dismiss();
         this.showToast(`Selamat datang, ${res.data.name}`, 'success');
 
-        // Navigasi rute sesuai role
-        if (res.data.role === 'admin') {
-          this.navCtrl.navigateRoot('/admin');
-        } else if (res.data.role === 'leader' || res.data.role === 'ketua_kloter' || res.data.role === 'ketua_rombongan' || res.data.role === 'ketua_regu') {
-          this.navCtrl.navigateRoot('/leader');
-        } else {
-          this.navCtrl.navigateRoot('/home');
-        }
+        // Navigasi rute sesuai role & jenis ibadah
+        this.redirectByUser(res.data);
       },
       error: async (err) => {
         await loader.dismiss();

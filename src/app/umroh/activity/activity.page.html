@@ -1,13 +1,98 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
-    <ion-title>activity</ion-title>
+<ion-header class="ion-no-border">
+  <ion-toolbar class="user-toolbar">
+    <ion-buttons slot="start">
+      <ion-back-button [defaultHref]="backHref"></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ tempat.nama || tempat.name || 'Panduan Umrah' }}</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="togglePanduan()" title="Bacaan Doa & Panduan">
+        <ion-icon slot="icon-only" [name]="showPanduanCard ? 'book' : 'book-outline'" color="light"></ion-icon>
+      </ion-button>
+      <ion-button *ngIf="isRouteMode" (click)="konfirmasiReset()" title="Reset Putaran">
+        <ion-icon slot="icon-only" name="refresh-outline" color="light"></ion-icon>
+      </ion-button>
+    </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
-<ion-content [fullscreen]="true">
-  <ion-header collapse="condense">
-    <ion-toolbar>
-      <ion-title size="large">activity</ion-title>
-    </ion-toolbar>
-  </ion-header>
+<ion-content [fullscreen]="true" class="detail-content">
+  <!-- Peta Leaflet Full Screen -->
+  <div id="map-umroh" class="map-container"></div>
+
+  <!-- Floating Panel: Bacaan Doa / Panduan + Tracker -->
+  <div class="floating-panel">
+    <!-- Kartu Panduan & Doa (Bisa di-collapse agar peta tetap lega) -->
+    <div class="panduan-card" *ngIf="showPanduanCard && (tempat.keterangan || tempat.description)">
+      <div class="panduan-header" (click)="togglePanduan()">
+        <div class="panduan-title">
+          <ion-icon name="book-outline"></ion-icon>
+          <span>Panduan &amp; Bacaan Doa</span>
+        </div>
+        <ion-icon name="chevron-down-outline" class="toggle-icon"></ion-icon>
+      </div>
+      <div class="panduan-body">
+        <p>{{ tempat.keterangan || tempat.description }}</p>
+      </div>
+    </div>
+
+    <!-- Kartu Pelacakan & Aksi -->
+    <div class="tracker-card">
+      <div class="tracker-header">
+        <div class="title-meta">
+          <span class="badge-activity">{{ isRouteMode ? 'Navigasi Rute Umrah' : 'Pos Lokasi Umrah' }}</span>
+          <h3>{{ tempat.nama || tempat.name }}</h3>
+        </div>
+
+        <div class="lap-box" *ngIf="isRouteMode">
+          <span class="lap-num">{{ putaran }}</span>
+          <span class="lap-label">/ 7 Putaran</span>
+        </div>
+      </div>
+
+      <!-- Mode Route Loop (7 Putaran Tawaf / Sa'i) -->
+      <ng-container *ngIf="isRouteMode">
+        <div class="progress-bar-wrap">
+          <ion-progress-bar [value]="putaran / 7"></ion-progress-bar>
+        </div>
+
+        <p class="status-info">
+          <ion-icon name="navigate-circle-outline"></ion-icon>
+          Titik berikutnya: <strong>Rute {{ getNextTarget() }}</strong>
+        </p>
+      </ng-container>
+
+      <!-- Mode Single Pin (Miqat, Salat Sunnah Tawaf, Tahallul) -->
+      <div class="status-indicator" *ngIf="!isRouteMode">
+        <div class="pulse-dot"></div>
+        <span>Pelacakan koordinat GPS lokasi sedang aktif</span>
+      </div>
+
+      <div class="tracker-actions" *ngIf="!isCheckingStatus">
+        <!-- Tombol Mulai Aktivitas jika belum dimulai -->
+        <ion-button *ngIf="activityStatus === 'belum'" expand="block" class="btn-complete" [disabled]="isStarting" (click)="mulaiAktivitas()">
+          <ion-icon name="play-outline" slot="start"></ion-icon>
+          {{ isStarting ? 'Memulai...' : 'Mulai Aktivitas' }}
+        </ion-button>
+
+        <ng-container *ngIf="activityStatus !== 'belum'">
+          <!-- Tombol Simulasi Adaptif -->
+          <ion-button *ngIf="isRouteMode" fill="outline" class="btn-step" (click)="jalan()">
+            <ion-icon name="walk-outline" slot="start"></ion-icon>
+            Simulasi Titik
+          </ion-button>
+
+          <ion-button *ngIf="!isRouteMode" fill="outline" class="btn-step" (click)="simulasiTiba()">
+            <ion-icon name="pin-outline" slot="start"></ion-icon>
+            Simulasi Tiba
+          </ion-button>
+
+          <!-- Tombol Selesai Manual -->
+          <ion-button class="btn-complete" (click)="selesaiRute()">
+            <ion-icon name="checkmark-done-outline" slot="start"></ion-icon>
+            Selesaikan
+          </ion-button>
+        </ng-container>
+      </div>
+    </div>
+  </div>
 </ion-content>
