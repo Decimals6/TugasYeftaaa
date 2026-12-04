@@ -54,9 +54,8 @@ export class MakkahakhirPage {
 
   async reset() {
     await this.tempatService.resetAllTempatStatus(this.tempatService.tempatList);
-    await this.tempatService.loadTempatStatusFromStorage(this.tempatService.tempatList);
-    
-    const target = this.tempatService.tempatList.find((t: any) => t.id === this.id1);
+    const data = await this.tempatService.initData('haji', true);
+    const target = data.find((t: any) => Number(t.id) === this.id1);
     this.tempats = target?.list ?? [];
   }
 }

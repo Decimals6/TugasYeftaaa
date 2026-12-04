@@ -62,14 +62,14 @@
     <!-- List Pilar Jumrah -->
     <div class="jumrah-grid" *ngIf="tempats.length > 0">
       <div *ngFor="let tempat of tempats; let i = index" class="jumrah-card"
-        [class.disabled-card]="!isOpenOnSelectedDate(tempat.date)">
+        [class.disabled-card]="!isOpenOnSelectedDate(tempat.open || tempat.date)">
         <div class="card-image-box">
           <img [src]="tempat.url || tempat.image_url || 'assets/img/placeholder.jpg'"
             [alt]="tempat.nama || tempat.name" />
           <span class="step-badge">Pilar {{ i + 1 }}</span>
-          <span class="date-badge" *ngIf="tempat.date">
+          <span class="date-badge" *ngIf="tempat.open || tempat.date">
             <ion-icon name="calendar-outline"></ion-icon>
-            Tgl {{ tempat.date }}
+            Tgl {{ tempat.open || tempat.date }}
           </span>
         </div>
 
@@ -79,10 +79,10 @@
             <p>{{ tempat.keterangan || tempat.description }}</p>
           </div>
 
-          <ion-button expand="block" class="btn-mulai" [disabled]="!isOpenOnSelectedDate(tempat.date)"
+          <ion-button expand="block" class="btn-mulai" [disabled]="!isOpenOnSelectedDate(tempat.open || tempat.date)"
             (click)="goToDetail(tempat.id)">
             <ion-icon name="navigate-outline" slot="start"></ion-icon>
-            {{ isOpenOnSelectedDate(tempat.date) ? 'MULAI LONTAR' : 'BELUM DIBUKA' }}
+            {{ isOpenOnSelectedDate(tempat.open || tempat.date) ? 'MULAI LONTAR' : 'BELUM DIBUKA' }}
           </ion-button>
         </div>
       </div>

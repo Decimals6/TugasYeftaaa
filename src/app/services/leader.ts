@@ -60,17 +60,22 @@ export interface GetJamaahResponse {
 
 export interface Activity {
   id: number;
+  location_id?: number | null;
+  location_name?: string | null;
   name: string;
   description: string;
   image_url: string;
   center_lat: number;
   center_lon: number;
+  start_day?: number | null;
+  open_days?: number[];
+  total_routes?: number;
   status: 'belum' | 'proses' | 'selesai';
   completed_at: string | null;
 }
 
 export interface JamaahDetailResponse {
-  user: Jamaah & { role: string; group_id: number };
+  user: Jamaah & { role: string; group_id: number; ibadah_type?: 'haji' | 'umrah' };
   activities: Activity[];
 }
 

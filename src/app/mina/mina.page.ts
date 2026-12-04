@@ -19,20 +19,25 @@ export class MinaPage {
     private router: Router
   ) { }
 
-  ionViewWillEnter() {
-    this.tempatService.loadStatusFromStorage().then(() => {
-      this.tempats = this.tempatService.tempatList[3]?.list ?? [];
-      console.log('Refreshed tempats:', this.tempats);
-    });
+  async ionViewWillEnter() {
+    const data = await this.tempatService.initData('haji');
+    const minaLoc = data.find((t: any) =>
+      Number(t.id) === 4 || (t.name || t.nama || '').toLowerCase().includes('mina')
+    );
+    this.tempats = minaLoc?.list ?? [];
   }
 
   goToDetail(id: any) {
     this.router.navigate(['/minadetail', id]);
   }
+
   async reset() {
-    await this.tempatService.resetAllMinaStatus();         // clear data dan storage
-    await this.tempatService.loadStatusFromStorage();  // ambil ulang data dari storage
-    this.tempats = this.tempatService.getMina();     // refresh tampilan
+    await this.tempatService.resetAllMinaStatus();
+    const data = await this.tempatService.initData('haji', true);
+    const minaLoc = data.find((t: any) =>
+      Number(t.id) === 4 || (t.name || t.nama || '').toLowerCase().includes('mina')
+    );
+    this.tempats = minaLoc?.list ?? [];
   }
 
   onTanggalChange(event: any) {

@@ -29,6 +29,14 @@ $text-muted: #6b7280;
         margin: 0 auto;
     }
 
+    .banner-badges {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 10px;
+        flex-wrap: wrap;
+    }
+
     .badge-role {
         display: inline-block;
         background: $accent-gold;
@@ -39,7 +47,19 @@ $text-muted: #6b7280;
         letter-spacing: 0.8px;
         padding: 3px 10px;
         border-radius: 20px;
-        margin-bottom: 10px;
+    }
+
+    .badge-ibadah {
+        display: inline-block;
+        background: rgba(255, 255, 255, 0.16);
+        color: #ffffff;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        padding: 3px 10px;
+        border-radius: 20px;
     }
 
     h2 {
@@ -69,6 +89,92 @@ $text-muted: #6b7280;
     border: 1px solid rgba(197, 160, 89, 0.25);
     box-shadow: 0 4px 14px rgba(11, 70, 53, 0.08);
     margin-bottom: 22px;
+
+    .live-activity-box {
+        background: #fffbeb;
+        border: 1px solid rgba(197, 160, 89, 0.45);
+        border-radius: 12px;
+        padding: 12px 14px;
+        margin-bottom: 14px;
+
+        .live-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.74rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #92400e;
+            margin-bottom: 6px;
+        }
+
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #d97706;
+            display: inline-block;
+        }
+
+        .live-item {
+            & + .live-item {
+                margin-top: 8px;
+                padding-top: 8px;
+                border-top: 1px dashed rgba(197, 160, 89, 0.4);
+            }
+        }
+
+        .live-pos {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+            font-size: 0.86rem;
+            color: $text-dark;
+            margin-bottom: 2px;
+
+            ion-icon {
+                color: #b45309;
+                font-size: 1rem;
+            }
+
+            .day-pill {
+                font-size: 0.68rem;
+                font-weight: 700;
+                background: #fef3c7;
+                color: #92400e;
+                padding: 1px 7px;
+                border-radius: 999px;
+            }
+        }
+
+        .live-action {
+            margin: 0;
+            font-size: 0.8rem;
+            color: #78350f;
+            font-weight: 500;
+            line-height: 1.35;
+        }
+
+        &.idle {
+            background: #f8fafc;
+            border-color: #e2e8f0;
+
+            .live-header {
+                color: $text-muted;
+
+                ion-icon {
+                    font-size: 1rem;
+                }
+            }
+
+            .live-action {
+                color: $text-muted;
+                font-weight: 400;
+            }
+        }
+    }
 
     .coord-row {
         display: flex;
@@ -167,11 +273,61 @@ $text-muted: #6b7280;
         padding: 12px 14px;
         flex: 1;
 
+        .act-meta-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-bottom: 5px;
+
+            .loc-chip,
+            .date-chip {
+                display: inline-flex;
+                align-items: center;
+                gap: 3px;
+                font-size: 0.68rem;
+                font-weight: 700;
+                padding: 2px 7px;
+                border-radius: 6px;
+            }
+
+            .loc-chip {
+                background: #ecfdf5;
+                color: $primary-emerald;
+            }
+
+            .date-chip {
+                background: $gold-soft;
+                color: #854d0e;
+            }
+        }
+
         h4 {
             margin: 0 0 4px;
             font-size: 0.95rem;
             font-weight: 700;
             color: $text-dark;
+        }
+
+        .doing-now-banner {
+            display: flex;
+            align-items: flex-start;
+            gap: 6px;
+            background: #fffbeb;
+            border-left: 3px solid $accent-gold;
+            padding: 6px 8px;
+            border-radius: 6px;
+            margin: 6px 0;
+            font-size: 0.76rem;
+            font-weight: 600;
+            color: #92400e;
+            line-height: 1.35;
+
+            ion-icon {
+                font-size: 0.95rem;
+                flex-shrink: 0;
+                margin-top: 1px;
+            }
         }
 
         p {
@@ -201,6 +357,7 @@ $text-muted: #6b7280;
 
     &.in-progress {
         border-color: $accent-gold;
+        box-shadow: 0 4px 12px rgba(197, 160, 89, 0.16);
 
         .status-badge {
             background: $accent-gold;

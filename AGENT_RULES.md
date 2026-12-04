@@ -159,20 +159,30 @@ e-Mutowif adalah aplikasi pemandu jamaah haji dan umrah berbasis pencatatan rute
    - Penambahan method `getUserActivityStatus(userId, activityId)` untuk konsumsi `get_activity_status.php`.
    - Pembersihan cache `cachedLocations` otomatis saat `completeUserActivity` dipanggil agar persentase progres di halaman utama selalu sinkron.
 
-3. **Antarmuka Detail Aktivitas Jamaah (`detail`, `minadetail`, `makkahakhirdetail`):**
+3. **Antarmuka Detail Aktivitas Jamaah (`detail`, `minadetail`, `makkahakhirdetail`, `umroh/activity`):**
    - **Trigger "Mulai Aktivitas":** Saat aktivitas masih berstatus `'belum'`, tombol simulasi dan penyelesaian disembunyikan serta pengecekan GPS otomatis (`checkRuteTerdekat`) ditahan hingga jamaah menekan tombol **Mulai Aktivitas**.
    - **Transisi ke `'proses'`:** Menekan **Mulai Aktivitas** langsung mencatat `status = 'proses'` ke `user_activities` sehingga pimpinan dapat memantau status *sedang berjalan* secara real-time, lalu membuka kontrol simulasi dan penyelesaian. Jika halaman dibuka ulang saat status sudah `'proses'` atau `'selesai'`, kontrol langsung tampil tanpa perlu menekan ulang tombol mulai.
+   - **Konsistensi Relasi Location -> Activity:** Setiap baris di `locations` wajib memiliki minimal 1 record di `activities` (termasuk lokasi tunggal seperti Arafah dan Muzdalifah). Halaman `detail.page.ts` maupun `umroh/activity` mengambil objek aktivitas asli (`list`) sehingga `activity_id` yang dikirim ke `user_activities` selalu merujuk ke `activities.id` asli dan tampil sinkron di daftar progres `/leader/jamaah/:id`.
 
-3. **Antarmuka Detail Aktivitas Jamaah (`detail`, `minadetail`, `makkahakhirdetail`):**
-   - **Trigger "Mulai Aktivitas":** Saat aktivitas masih berstatus `'belum'`, tombol simulasi dan penyelesaian disembunyikan serta pengecekan GPS otomatis (`checkRuteTerdekat`) ditahan hingga jamaah menekan tombol **Mulai Aktivitas**.
-   - **Transisi ke `'proses'`:** Menekan **Mulai Aktivitas** langsung mencatat `status = 'proses'` ke `user_activities` sehingga pimpinan dapat memantau status *sedang berjalan* secara real-time, lalu membuka kontrol simulasi dan penyelesaian. Jika halaman dibuka ulang saat status sudah `'proses'` atau `'selesai'`, kontrol langsung tampil tanpa perlu menekan ulang tombol mulai.
-   - **Konsistensi Relasi Location -> Activity:** Setiap baris di `locations` wajib memiliki minimal 1 record di `activities` (termasuk lokasi tunggal seperti Arafah dan Muzdalifah). Halaman `detail.page.ts` mengambil objek `targetLocation.list[0]` sehingga `activity_id` yang dikirim ke `user_activities` selalu merujuk ke `activities.id` asli dan tampil sinkron di daftar progres `/leader/jamaah/:id`.
+### D. Modul Ibadah Umrah Sisi Jamaah (`umroh`)
+1. **Routing, Guard, & Redirection (`app-routing.module.ts`, `login.page.ts`):**
+   - Jamaah dengan `ibadah_type = 'umrah'` diarahkan terpusat ke `/umroh`, sedangkan `ibadah_type = 'haji'` ke `/home`.
+   - Rute `/umroh`, `/umroh/location/:id`, dan `/umroh/activity/:locationId/:activityId` dilindungi oleh `authGuard` berbasis `roles: ['jamaah']` dan `ibadahType: 'umrah'`.
+2. **Service Multi-Ibadah (`TugasYeftaaa/src/app/tempatservice.service.ts`):**
+   - `initData(ibadahType)` mendukung pemisahan cache dan parameter `ibadah_type` (`haji` / `umrah`) agar data lokasi dan tahapan ibadah tidak saling tertimpa.
+3. **Alur Halaman & Pelacakan Ibadah Umrah (`TugasYeftaaa/src/app/umroh/`):**
+   - **Beranda Umrah (`umroh/umroh.page.*`):** Menampilkan daftar lokasi rangkaian umrah, jumlah tahapan per lokasi, pintasan langsung ke `/umroh/activity/...` bila lokasi hanya memiliki 1 tahapan (seperti Miqat), serta fitur reset riwayat aktivitas umrah ke server.
+   - **Daftar Tahapan Lokasi (`umroh/location/location.page.*`):** Menampilkan rincian tahapan ibadah di dalam lokasi tertentu (misalnya Masjidil Haram: Tawaf, Salat Sunnah Tawaf, Sa'i, Tahallul) beserta badge status progres (`belum`, `proses`, `selesai`).
+   - **Pelacakan GPS & Bacaan Doa (`umroh/activity/activity.page.*`):** Mendukung dua mode pelacakan otomatis dari struktur `rute1..ruteN` pada data aktivitas:
+     - **Mode Single Pin (`ruteList.length < 2`):** Pelacakan kedekatan koordinat ke titik lokasi tunggal (Miqat, Salat Sunnah Tawaf, Tahallul) dengan tombol *Simulasi Tiba*.
+     - **Mode Route Loop 7 Putaran (`ruteList.length >= 2`):** Pelacakan berurutan titik-titik putaran hingga 7 putaran penuh (Tawaf & Sa'i) dengan polyline jalur, indikator target titik berikutnya, reset putaran, dan tombol *Simulasi Titik*.
+     - Dilengkapi kartu **Panduan & Bacaan Doa** yang dapat di-collapse agar tampilan peta Leaflet tetap lega.
 
 ---
 
 ## 6. KONDISI TERAKHIR PROYEK & TECHNICAL DEBT
 - **Hierarki Pemimpin:** Selesai diimplementasikan pada backend dan frontend. Status berikutnya adalah tahap pengujian flow aplikasi secara langsung dengan akun dummy bertingkat (Ketua Kloter -> Ketua Rombongan -> Ketua Regu -> Jamaah), verifikasi akurasi koordinat Leaflet, dan interaksi UI mobile.
-- **Modul Umrah:** Baru selesai di sisi form admin panel (penambahan field `ibadah_type`). Sisi user/jamaah dan halaman antarmuka belum selesai (masih tertampung sementara di folder bernama `umroh`).
+- **Modul Umrah:** Selesai diimplementasikan pada sisi Admin maupun sisi Jamaah (`umroh`, `umroh/location/:id`, dan `umroh/activity/:locationId/:activityId`) lengkap dengan pelacakan GPS mode titik tunggal maupun 7 putaran, panduan bacaan doa, serta sinkronisasi status progres ke server.
 - **Struktur File Frontend:** Penempatan service belum seragam. Sebagian Angular service masih berada di root `TugasYeftaaa/src/app/` (belum dirapikan ke folder `services/`), dan beberapa dibuat manual tanpa file pengujian `.spec.ts`.
 
 ---

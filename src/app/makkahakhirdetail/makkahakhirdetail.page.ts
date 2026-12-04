@@ -39,6 +39,7 @@ export class MakkahakhirdetailPage implements OnInit {
   activityStatus: 'belum' | 'proses' | 'selesai' = 'belum';
   isCheckingStatus = true;
   isStarting = false;
+  isCompleting = false;
 
   urutanKunjungan: number[] = [];
   jalurPolyline: any = null;
@@ -52,6 +53,14 @@ export class MakkahakhirdetailPage implements OnInit {
     private authService: AuthService
   ) { }
 
+  get isRouteMode(): boolean {
+    return this.ruteList.length >= 2;
+  }
+
+  get backHref(): string {
+    return this.id1 ? `/makkahakhir/${this.id1}` : '/home';
+  }
+
   async ngOnInit() {
     this.loadUserData();
 
@@ -60,11 +69,9 @@ export class MakkahakhirdetailPage implements OnInit {
       this.id2 = +params['index2'];
 
       // Ambil data lokasi & rute aktif
-      const data = await this.tempatService.initData();
-      const targetLocation = data.find((t: any) => t.id === this.id1);
-      this.tempat = targetLocation?.list?.find((item: any) => item.id === this.id2)
-        || targetLocation?.list?.[this.id2]
-        || {};
+      const data = await this.tempatService.initData('haji');
+      const targetLocation = data.find((t: any) => Number(t.id) === this.id1);
+      this.tempat = targetLocation?.list?.find((item: any) => Number(item.id) === this.id2) || {};
 
       this.ruteList = this.extractSortedRoutes(this.tempat);
 
@@ -224,11 +231,13 @@ export class MakkahakhirdetailPage implements OnInit {
 
     // Render semua titik rute secara dinamis (2 titik, 4 titik, dst.)
     this.routeMarkers = [];
-    for (const r of this.ruteList) {
-      const m = L.marker([r.lat, r.lon], { icon: markerIconCorner })
-        .bindTooltip(`Titik ${r.sequence}`, { direction: 'top' })
-        .addTo(this.map);
-      this.routeMarkers.push(m);
+    if (this.isRouteMode) {
+      for (const r of this.ruteList) {
+        const m = L.marker([r.lat, r.lon], { icon: markerIconCorner })
+          .bindTooltip(`Titik ${r.sequence}`, { direction: 'top' })
+          .addTo(this.map);
+        this.routeMarkers.push(m);
+      }
     }
   }
 
@@ -241,10 +250,20 @@ export class MakkahakhirdetailPage implements OnInit {
   }
 
   checkRuteTerdekat() {
-    if (this.activityStatus === 'belum') return;
-    if (this.ruteList.length < 2) return;
+    if (this.activityStatus === 'belum' || this.isCompleting) return;
 
     const toleransi = 0.0003; // Radius toleransi presisi GPS (~33m)
+
+    // Fallback mode Single Pin jika aktivitas belum memiliki >= 2 titik rute
+    if (!this.isRouteMode) {
+      if (!this.tempat?.lat || !this.tempat?.lon) return;
+      const dekatLat = Math.abs(this.lat - this.tempat.lat) <= toleransi;
+      const dekatLon = Math.abs(this.lon - this.tempat.lon) <= toleransi;
+      if (dekatLat && dekatLon) {
+        this.selesaiRute();
+      }
+      return;
+    }
 
     // Pilih 1 titik terdekat di dalam radius toleransi agar tidak overlap saat titik berdekatan
     let titikTerdekat: RuteTitik | null = null;
@@ -344,6 +363,17 @@ export class MakkahakhirdetailPage implements OnInit {
     }
   }
 
+  // Simulasi untuk mode Single Pin jika aktivitas hanya punya 1 titik lokasi
+  simulasiTiba() {
+    if (this.tempat?.lat && this.tempat?.lon) {
+      this.isSimulating = true;
+      this.lat = this.tempat.lat;
+      this.lon = this.tempat.lon;
+      this.moving();
+      this.selesaiRute();
+    }
+  }
+
   // Bypass step rute dinamis mengikuti titik berikutnya
   jalan() {
     if (this.ruteList.length === 0) return;
@@ -380,6 +410,9 @@ export class MakkahakhirdetailPage implements OnInit {
   }
 
   async selesaiRute() {
+    if (this.isCompleting) return;
+    this.isCompleting = true;
+
     if (this.timerSubscription) {
       this.timerSubscription.unsubscribe();
     }

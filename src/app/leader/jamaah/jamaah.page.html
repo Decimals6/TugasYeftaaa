@@ -1,7 +1,7 @@
 <ion-header class="ion-no-border">
   <ion-toolbar class="jamaah-toolbar">
     <ion-buttons slot="start">
-      <ion-back-button defaultHref="/leader" ></ion-back-button>
+      <ion-back-button defaultHref="/leader"></ion-back-button>
     </ion-buttons>
     <ion-title>Detail Jamaah</ion-title>
     <ion-buttons slot="end">
@@ -15,15 +15,46 @@
 <ion-content class="jamaah-content" [fullscreen]="true" *ngIf="data">
   <div class="header-banner">
     <div class="banner-container">
-      <span class="badge-role">Profil Jamaah</span>
+      <div class="banner-badges">
+        <span class="badge-role">Profil Jamaah</span>
+        <span class="badge-ibadah">Program {{ isHaji ? 'Haji' : 'Umrah' }}</span>
+      </div>
       <h2>{{ data.user.name }}</h2>
-      <p>ID Kelompok: #{{ data.user.group_id }} &bull; Role: {{ data.user.role }}</p>
+      <p>ID Kelompok: #{{ data.user.group_id }} &bull; Progres: {{ completedCount }}/{{ totalCount }} ({{ progressPercent }}%)</p>
     </div>
   </div>
 
   <div class="main-wrapper">
-    <!-- Card Info & Map Trigger -->
+    <!-- Card Posisi & Status Aktivitas Saat Ini -->
     <div class="profile-card">
+      <!-- Status Aktivitas yang Sedang Berlangsung -->
+      <div class="live-activity-box" *ngIf="activeActivities.length > 0">
+        <div class="live-header">
+          <span class="pulse-dot"></span>
+          <span>Aktivitas Sedang Berlangsung</span>
+        </div>
+        <div class="live-item" *ngFor="let act of activeActivities">
+          <div class="live-pos">
+            <ion-icon name="location-outline"></ion-icon>
+            <strong>{{ act.location_name || act.name }}</strong>
+            <span class="day-pill" *ngIf="isHaji && formatOpenDays(act)">{{ formatOpenDays(act) }}</span>
+          </div>
+          <p class="live-action">{{ getActionLabel(act) }}</p>
+        </div>
+      </div>
+
+      <div class="live-activity-box idle" *ngIf="activeActivities.length === 0">
+        <div class="live-header">
+          <ion-icon name="pause-circle-outline"></ion-icon>
+          <span>{{ completedCount === totalCount && totalCount > 0 ? 'Seluruh Rangkaian Selesai' : 'Belum Ada Aktivitas Aktif' }}</span>
+        </div>
+        <p class="live-action">
+          {{ completedCount === totalCount && totalCount > 0
+            ? 'Jamaah telah menyelesaikan seluruh tahapan ' + (isHaji ? 'ibadah haji' : 'ibadah umrah') + '.'
+            : 'Jamaah belum menekan Mulai Aktivitas pada pos berikutnya.' }}
+        </p>
+      </div>
+
       <div class="coord-row">
         <div class="coord-box">
           <span class="lbl">Latitude</span>
@@ -43,8 +74,8 @@
 
     <!-- Section Progres Ibadah -->
     <div class="section-header">
-      <h3>Daftar Aktivitas Ibadah</h3>
-      <p>Progres ritus dan amalan selama ibadah haji/umrah</p>
+      <h3>Riwayat &amp; Progres {{ isHaji ? 'Ibadah Haji' : 'Ibadah Umrah' }}</h3>
+      <p>{{ isHaji ? 'Diurutkan kronologis berdasarkan jadwal tanggal Dzulhijjah' : 'Diurutkan sesuai tahapan manasik umrah' }}</p>
     </div>
 
     <!-- Activity List -->
@@ -62,11 +93,30 @@
         </div>
 
         <div class="act-details">
+          <div class="act-meta-row" *ngIf="act.location_name || (isHaji && formatOpenDays(act))">
+            <span class="loc-chip" *ngIf="act.location_name">
+              <ion-icon name="pin-outline"></ion-icon>
+              {{ act.location_name }}
+            </span>
+            <span class="date-chip" *ngIf="isHaji && formatOpenDays(act)">
+              <ion-icon name="calendar-outline"></ion-icon>
+              {{ formatOpenDays(act) }}
+            </span>
+          </div>
+
           <h4>{{ act.name }}</h4>
+
+          <!-- Keterangan detail aktivitas saat status sedang 'proses' -->
+          <div class="doing-now-banner" *ngIf="act.status === 'proses'">
+            <ion-icon name="walk-outline"></ion-icon>
+            <span>{{ getActionLabel(act) }}</span>
+          </div>
+
           <p>{{ act.description }}</p>
+
           <div *ngIf="act.completed_at" class="done-time">
             <ion-icon name="checkmark-done-circle"></ion-icon>
-            {{ act.completed_at | date:'dd MMM yyyy, HH:mm' }}
+            Selesai {{ act.completed_at | date:'dd MMM yyyy, HH:mm' }}
           </div>
         </div>
       </div>
